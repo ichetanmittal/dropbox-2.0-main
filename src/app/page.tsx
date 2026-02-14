@@ -17,12 +17,16 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { FileBrowser } from "@/components/file-browser/file-browser";
+import { VersionTimeline } from "@/components/timeline/version-timeline";
+import { ChatInterface } from "@/components/chat/chat-interface";
 import { DropboxFileEntry } from "@/types";
 
 export default function Home() {
   const [userId, setUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [selectedFile, setSelectedFile] = useState<DropboxFileEntry | null>(null);
+  const [timelineKey, setTimelineKey] = useState(0); // increment to force timeline refresh
+  const [rightPanel, setRightPanel] = useState<"timeline" | "chat">("chat");
 
   // Check URL params for user_id after OAuth redirect
   useEffect(() => {
@@ -168,7 +172,7 @@ export default function Home() {
           <HardDrive className="h-5 w-5 text-blue-400" />
           <span className="font-semibold text-sm">Dropbox 2.0</span>
           <Badge variant="info" className="text-[10px]">
-            Phase 1
+            Phase 3
           </Badge>
         </div>
 
@@ -244,6 +248,70 @@ export default function Home() {
               </div>
             </div>
           )}
+        </div>
+
+        {/* Right: Timeline / Chat panel */}
+        <div className="w-96 border-l border-zinc-800 shrink-0 flex flex-col">
+          {/* Panel tabs */}
+          <div className="h-11 border-b border-zinc-800 flex items-center gap-1 px-2 shrink-0">
+            <button
+              onClick={() => setRightPanel("chat")}
+              className={`px-3 py-1.5 rounded text-xs font-medium transition-colors cursor-pointer ${
+                rightPanel === "chat"
+                  ? "bg-purple-600/20 text-purple-400"
+                  : "text-zinc-500 hover:text-zinc-300"
+              }`}
+            >
+              <Bot className="h-3.5 w-3.5 inline mr-1" />
+              AI Chat
+            </button>
+            <button
+              onClick={() => setRightPanel("timeline")}
+              className={`px-3 py-1.5 rounded text-xs font-medium transition-colors cursor-pointer ${
+                rightPanel === "timeline"
+                  ? "bg-blue-600/20 text-blue-400"
+                  : "text-zinc-500 hover:text-zinc-300"
+              }`}
+            >
+              <Clock className="h-3.5 w-3.5 inline mr-1" />
+              Timeline
+            </button>
+          </div>
+
+          {/* Panel content */}
+          <div className="flex-1 overflow-hidden">
+            {rightPanel === "chat" ? (
+              <ChatInterface
+                userId={userId}
+                onFileEdited={() => {
+                  // Refresh timeline and file preview
+                  setTimelineKey((k) => k + 1);
+                  if (selectedFile) {
+                    const file = selectedFile;
+                    setSelectedFile(null);
+                    setTimeout(() => setSelectedFile(file), 100);
+                  }
+                }}
+              />
+            ) : selectedFile ? (
+              <VersionTimeline
+                key={`${selectedFile.path_lower}-${timelineKey}`}
+                filePath={selectedFile.path_lower}
+                userId={userId}
+                onRevert={() => {
+                  setTimelineKey((k) => k + 1);
+                  const file = selectedFile;
+                  setSelectedFile(null);
+                  setTimeout(() => setSelectedFile(file), 100);
+                }}
+              />
+            ) : (
+              <div className="flex flex-col items-center justify-center h-full text-center p-6">
+                <Clock className="h-10 w-10 text-zinc-700 mb-3" />
+                <p className="text-zinc-400 text-sm">Select a file to see its history</p>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>
